@@ -3,6 +3,8 @@ Simplified Pattern Detector for Dream Analysis
 """
 
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+import json
 import math
 
 class PatternDetector:

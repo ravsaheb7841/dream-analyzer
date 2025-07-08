@@ -3,7 +3,7 @@ Simplified Sentiment Analyzer for Dream Analysis
 """
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 class SentimentAnalyzer:
     """Analyzes sentiment and emotional patterns in dreams using keyword-based approach"""

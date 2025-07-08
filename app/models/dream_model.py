@@ -5,6 +5,7 @@ Dream Database Model
 from app import db
 from datetime import datetime
 import json
+from app.models.user import User
 
 class Dream(db.Model):
     """Dream entry model"""
