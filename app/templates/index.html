@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Dream Analyzer - AI-Powered Dream Analysis{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto text-center">
+        <div class="card">
+            <div class="card-body p-5">
+                <h1 class="display-4 mb-4">
+                    <i class="fas fa-moon text-primary"></i>
+                    Dream Analyzer
+                </h1>
+                <p class="lead mb-4">
+                    Discover the hidden patterns in your dreams using advanced AI and machine learning. 
+                    Understand your subconscious mind through intelligent analysis.
+                </p>
+                
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="fas fa-brain fa-3x text-primary mb-3"></i>
+                            <h5>Pattern Recognition</h5>
+                            <p class="text-muted">Identify recurring themes and symbols</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="fas fa-heart fa-3x text-primary mb-3"></i>
+                            <h5>Emotional Analysis</h5>
+                            <p class="text-muted">Track emotional patterns over time</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+                            <h5>Trend Analysis</h5>
+                            <p class="text-muted">Visualize dream patterns and correlations</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="{{ url_for('main.add_dream') }}" class="btn btn-primary btn-lg me-md-2">
+                        <i class="fas fa-plus"></i> Add Your First Dream
+                    </a>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-chart-bar"></i> View Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-magic fa-2x text-primary mb-3"></i>
+                <h5>AI-Powered Analysis</h5>
+                <p>Our advanced NLP algorithms analyze your dream descriptions to extract themes, emotions, and patterns.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shield-alt fa-2x text-primary mb-3"></i>
+                <h5>Privacy First</h5>
+                <p>Your dreams are personal. All data is stored locally and never shared.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-lightbulb fa-2x text-primary mb-3"></i>
+                <h5>Insightful Discoveries</h5>
+                <p>Discover correlations between your dreams and daily life, sleep quality, and emotional well-being.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}Add Dream - Dream Analyzer{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0">
+                    <i class="fas fa-plus-circle text-primary"></i>
+                    Add New Dream
+                </h3>
+            </div>
+            <div class="card-body">
+                <form id="dreamForm">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Dream Title</label>
+                                <input type="text" class="form-control" id="title" name="title" 
+                                       placeholder="Give your dream a title..." required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="date" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="date" name="date" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Dream Description</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="8" placeholder="Describe your dream in detail..." required></textarea>
+                        <div class="form-text">Be as detailed as possible for better analysis.</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="mood" class="form-label">Mood After Dream</label>
+                                <select class="form-select" id="mood" name="mood">
+                                    <option value="happy">Happy</option>
+                                    <option value="sad">Sad</option>
+                                    <option value="anxious">Anxious</option>
+                                    <option value="peaceful">Peaceful</option>
+                                    <option value="confused">Confused</option>
+                                    <option value="excited">Excited</option>
+                                    <option value="neutral" selected>Neutral</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="sleep_quality" class="form-label">Sleep Quality (1-10)</label>
+                                <input type="range" class="form-range" id="sleep_quality" name="sleep_quality" 
+                                       min="1" max="10" value="5">
+                                <div class="text-center">
+                                    <span id="sleep_quality_value">5</span>/10
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-magic"></i> Analyze Dream
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Image Generation Results -->
+        <!-- (Removed: No manual image generation, image is auto-generated on save) -->
+        
+        <!-- Spinner -->
+        <div id="dreamAnalysisSpinner" class="text-center my-4" style="display: none;">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="mt-2 fw-bold" style="font-size: 1.2rem;">Analyzing your dreams...</div>
+        </div>
+        
+        <!-- Analysis Results -->
+        <div class="card mt-4" id="analysisResults" style="display: none;">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-chart-pie text-primary"></i>
+                    Dream Analysis Results
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Detected Themes</h6>
+                        <div id="themesContainer" class="mb-3"></div>
+                        
+                        <h6>Emotional Analysis</h6>
+                        <div id="emotionsContainer" class="mb-3"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Sentiment Analysis</h6>
+                        <div class="mb-3">
+                            <div class="progress mb-2">
+                                <div class="progress-bar" id="sentimentBar" role="progressbar" style="width: 50%"></div>
+                            </div>
+                            <small class="text-muted">
+                                Sentiment Score: <span id="sentimentScore">0</span>
+                                (<span id="sentimentLabel">neutral</span>)
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3" id="saveDreamButtonContainer" style="display: none;">
+                    <button class="btn btn-success" onclick="saveDream()">
+                        <i class="fas fa-save"></i> Save Dream
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set today's date as default
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').value = today;
+    
+    // Sleep quality slider
+    const sleepSlider = document.getElementById('sleep_quality');
+    const sleepValue = document.getElementById('sleep_quality_value');
+    
+    sleepSlider.addEventListener('input', function() {
+        sleepValue.textContent = this.value;
+    });
+    
+    // Dream form submission
+    document.getElementById('dreamForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        analyzeDream();
+    });
+});
+
+function analyzeDream() {
+    const formData = {
+        title: document.getElementById('title').value,
+        description: document.getElementById('description').value,
+        date: document.getElementById('date').value,
+        mood: document.getElementById('mood').value,
+        sleep_quality: parseInt(document.getElementById('sleep_quality').value)
+    };
+    
+    if (!formData.description || formData.description.length < 10) {
+        showAlert('Please provide a more detailed dream description (at least 10 characters).', 'warning');
+        return;
+    }
+    
+    document.getElementById('dreamAnalysisSpinner').style.display = 'block';
+    showLoading();
+    
+    // Analyze dream and generate image
+    fetch('/api/analyze_dream_with_image', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('dreamAnalysisSpinner').style.display = 'none';
+        hideLoading();
+        if (data.success) {
+            displayAnalysisResults(data);
+            showAlert('Dream analyzed and image generated successfully!', 'success');
+        } else {
+            showAlert('Error analyzing dream. Please try again.', 'error');
+        }
+    })
+    .catch(error => {
+        document.getElementById('dreamAnalysisSpinner').style.display = 'none';
+        hideLoading();
+        console.error('Error:', error);
+        showAlert('Error analyzing dream. Please try again.', 'error');
+    });
+}
+
+function displayAnalysisResults(data) {
+    const resultsDiv = document.getElementById('analysisResults');
+    resultsDiv.style.display = 'block';
+    
+    // Display themes
+    const themesContainer = document.getElementById('themesContainer');
+    themesContainer.innerHTML = '';
+    if (data.themes && data.themes.length > 0) {
+        data.themes.forEach(theme => {
+            const badge = document.createElement('span');
+            badge.className = 'theme-badge';
+            badge.textContent = theme;
+            themesContainer.appendChild(badge);
+        });
+    } else {
+        themesContainer.innerHTML = '<span class="text-muted">No specific themes detected</span>';
+    }
+    
+    // Display emotions
+    const emotionsContainer = document.getElementById('emotionsContainer');
+    emotionsContainer.innerHTML = '';
+    if (data.emotions && data.emotions.length > 0) {
+        data.emotions.forEach(emotion => {
+            const badge = document.createElement('span');
+            badge.className = 'emotion-badge';
+            badge.textContent = emotion;
+            emotionsContainer.appendChild(badge);
+        });
+    } else {
+        emotionsContainer.innerHTML = '<span class="text-muted">No specific emotions detected</span>';
+    }
+    
+    // Display sentiment
+    const sentimentScore = data.sentiment_score || 0;
+    const sentimentLabel = data.sentiment_label || 'neutral';
+    
+    document.getElementById('sentimentScore').textContent = sentimentScore.toFixed(3);
+    document.getElementById('sentimentLabel').textContent = sentimentLabel;
+    
+    // Update sentiment bar
+    const sentimentBar = document.getElementById('sentimentBar');
+    const percentage = ((sentimentScore + 1) / 2) * 100;
+    sentimentBar.style.width = percentage + '%';
+    
+    if (sentimentScore > 0.1) {
+        sentimentBar.className = 'progress-bar bg-success';
+    } else if (sentimentScore < -0.1) {
+        sentimentBar.className = 'progress-bar bg-danger';
+    } else {
+        sentimentBar.className = 'progress-bar bg-warning';
+    }
+
+    // Show generated image if available
+    if (data.image_path) {
+        let imgDiv = document.getElementById('generatedDreamImageDiv');
+        if (!imgDiv) {
+            imgDiv = document.createElement('div');
+            imgDiv.id = 'generatedDreamImageDiv';
+            imgDiv.className = 'text-center mt-4';
+            document.getElementById('analysisResults').parentNode.insertBefore(imgDiv, document.getElementById('analysisResults').nextSibling);
+        }
+        imgDiv.innerHTML = `<h5>Generated Dream Image</h5>
+            <img src="${data.image_path}" alt="Dream Image" class="img-fluid rounded" style="max-width: 350px; max-height: 350px; border: 2px solid #eee;">
+            <div class='d-flex justify-content-center gap-2 mt-3'>
+                <button class='btn btn-success' onclick='saveDream()'><i class='fas fa-save'></i> Save Dream</button>
+                <button class='btn btn-primary' onclick='downloadGeneratedImage()'><i class='fas fa-download'></i> Download</button>
+                <button class='btn btn-secondary' onclick='regenerateDreamImage()'><i class='fas fa-redo'></i> Regenerate</button>
+            </div>`;
+    } else {
+        let imgDiv = document.getElementById('generatedDreamImageDiv');
+        if (!imgDiv) {
+            imgDiv = document.createElement('div');
+            imgDiv.id = 'generatedDreamImageDiv';
+            imgDiv.className = 'text-center mt-4';
+            document.getElementById('analysisResults').parentNode.insertBefore(imgDiv, document.getElementById('analysisResults').nextSibling);
+        }
+        imgDiv.innerHTML = `<div class='d-flex justify-content-center gap-2 mt-3'>
+            <button class='btn btn-success' onclick='saveDream()'><i class='fas fa-save'></i> Save Dream</button>
+        </div>`;
+    }
+}
+
+function saveDream() {
+    const formData = {
+        title: document.getElementById('title').value,
+        description: document.getElementById('description').value,
+        date: document.getElementById('date').value,
+        mood: document.getElementById('mood').value,
+        sleep_quality: parseInt(document.getElementById('sleep_quality').value),
+        image_path: document.querySelector('#generatedDreamImageDiv img')?.src || null
+    };
+    
+    showLoading();
+    fetch('/add_dream', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        if (data.success) {
+            showAlert('Dream saved successfully! Redirecting to dashboard...', 'success');
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 2000);
+        } else {
+            showAlert('Error saving dream. Please try again.', 'error');
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        console.error('Error:', error);
+        showAlert('Error saving dream. Please try again.', 'error');
+    });
+}
+
+function downloadGeneratedImage() {
+    const img = document.querySelector('#generatedDreamImageDiv img');
+    if (img) {
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = 'dream_image.png';
+        link.click();
+    }
+}
+
+function regenerateDreamImage() {
+    analyzeDream();
+}
+
+if (document.getElementById('saveDreamButtonContainer')) {
+    document.getElementById('saveDreamButtonContainer').style.display = 'none';
+}
+</script>
+{% endblock %} 

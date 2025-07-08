@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Dream Analyzer{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="text-center mb-4">
+            <i class="fas fa-chart-bar text-primary"></i>
+            Dream Analysis Dashboard
+        </h2>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stats-card text-center">
+            <i class="fas fa-moon fa-2x mb-2"></i>
+            <h4 id="totalDreams">0</h4>
+            <p class="mb-0">Total Dreams</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card text-center">
+            <i class="fas fa-heart fa-2x mb-2"></i>
+            <h4 id="avgSentiment">0</h4>
+            <p class="mb-0">Avg Sentiment</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card text-center">
+            <i class="fas fa-brain fa-2x mb-2"></i>
+            <h4 id="uniqueThemes">0</h4>
+            <p class="mb-0">Unique Themes</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card text-center">
+            <i class="fas fa-bed fa-2x mb-2"></i>
+            <h4 id="avgSleepQuality">0</h4>
+            <p class="mb-0">Avg Sleep Quality</p>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie text-primary"></i>
+                    Sentiment Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="sentimentChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line text-primary"></i>
+                    Sentiment Trends Over Time
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="trendsChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Theme and Emotion Analysis -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tags text-primary"></i>
+                    Most Common Themes
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="themesChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-smile text-primary"></i>
+                    Emotional Patterns
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="emotionsChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Dreams -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list text-primary"></i>
+                    Recent Dreams
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="recentDreams">
+                    <!-- Recent dreams will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+function loadDashboardData() {
+    showLoading();
+    
+    // Load dreams data
+    fetch('/api/dreams')
+        .then(response => response.json())
+        .then(dreams => {
+            updateStatistics(dreams);
+            createCharts(dreams);
+            displayRecentDreams(dreams);
+            hideLoading();
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+            hideLoading();
+            showAlert('Error loading dashboard data. Please try again.', 'error');
+        });
+}
+
+function updateStatistics(dreams) {
+    if (dreams.length === 0) {
+        showAlert('No dreams found. Add your first dream to see analytics!', 'info');
+        return;
+    }
+    
+    // Calculate statistics
+    const totalDreams = dreams.length;
+    const avgSentiment = dreams.reduce((sum, dream) => sum + (dream.sentiment_score || 0), 0) / totalDreams;
+    const avgSleepQuality = dreams.reduce((sum, dream) => sum + (dream.sleep_quality || 5), 0) / totalDreams;
+    
+    // Count unique themes
+    const allThemes = [];
+    dreams.forEach(dream => {
+        if (dream.themes) {
+            allThemes.push(...dream.themes);
+        }
+    });
+    const uniqueThemes = new Set(allThemes).size;
+    
+    // Update display
+    document.getElementById('totalDreams').textContent = totalDreams;
+    document.getElementById('avgSentiment').textContent = avgSentiment.toFixed(3);
+    document.getElementById('uniqueThemes').textContent = uniqueThemes;
+    document.getElementById('avgSleepQuality').textContent = avgSleepQuality.toFixed(1);
+}
+
+function createCharts(dreams) {
+    if (dreams.length === 0) return;
+    
+    // Sentiment Distribution Chart
+    const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+    const sentimentData = {
+        positive: 0,
+        negative: 0,
+        neutral: 0
+    };
+    
+    dreams.forEach(dream => {
+        const label = dream.sentiment_label || 'neutral';
+        sentimentData[label]++;
+    });
+    
+    new Chart(sentimentCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Positive', 'Negative', 'Neutral'],
+            datasets: [{
+                data: [sentimentData.positive, sentimentData.negative, sentimentData.neutral],
+                backgroundColor: ['#28a745', '#dc3545', '#ffc107']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    
+    // Themes Chart
+    const themesCtx = document.getElementById('themesChart').getContext('2d');
+    const themeCounts = {};
+    
+    dreams.forEach(dream => {
+        if (dream.themes) {
+            dream.themes.forEach(theme => {
+                themeCounts[theme] = (themeCounts[theme] || 0) + 1;
+            });
+        }
+    });
+    
+    const topThemes = Object.entries(themeCounts)
+        .sort(([,a], [,b]) => b - a)
+        .slice(0, 5);
+    
+    if (topThemes.length > 0) {
+        new Chart(themesCtx, {
+            type: 'bar',
+            data: {
+                labels: topThemes.map(([theme]) => theme),
+                datasets: [{
+                    label: 'Frequency',
+                    data: topThemes.map(([,count]) => count),
+                    backgroundColor: '#6c5ce7'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    // Emotions Chart
+    const emotionsCtx = document.getElementById('emotionsChart').getContext('2d');
+    const emotionCounts = {};
+    
+    dreams.forEach(dream => {
+        if (dream.emotions) {
+            dream.emotions.forEach(emotion => {
+                emotionCounts[emotion] = (emotionCounts[emotion] || 0) + 1;
+            });
+        }
+    });
+    
+    const topEmotions = Object.entries(emotionCounts)
+        .sort(([,a], [,b]) => b - a)
+        .slice(0, 5);
+    
+    if (topEmotions.length > 0) {
+        new Chart(emotionsCtx, {
+            type: 'bar',
+            data: {
+                labels: topEmotions.map(([emotion]) => emotion),
+                datasets: [{
+                    label: 'Frequency',
+                    data: topEmotions.map(([,count]) => count),
+                    backgroundColor: '#fd79a8'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+    
+    // Trends Chart
+    const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+    const sortedDreams = dreams
+        .filter(dream => dream.date && dream.sentiment_score !== null)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+    
+    if (sortedDreams.length > 0) {
+        new Chart(trendsCtx, {
+            type: 'line',
+            data: {
+                labels: sortedDreams.map(dream => new Date(dream.date).toLocaleDateString()),
+                datasets: [{
+                    label: 'Sentiment Score',
+                    data: sortedDreams.map(dream => dream.sentiment_score),
+                    borderColor: '#6c5ce7',
+                    backgroundColor: 'rgba(108, 92, 231, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        min: -1,
+                        max: 1
+                    }
+                }
+            }
+        });
+    }
+}
+
+function displayRecentDreams(dreams) {
+    const container = document.getElementById('recentDreams');
+    const recentDreams = dreams.slice(0, 5);
+    
+    if (recentDreams.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No dreams recorded yet.</p>';
+        return;
+    }
+    
+    container.innerHTML = recentDreams.map(dream => `
+        <div class="dream-entry" id="dream-${dream.id}">
+            <div class="row">
+                <div class="col-md-8">
+                    <h6>${dream.title}</h6>
+                    <p class="text-muted mb-2">${dream.description.substring(0, 150)}${dream.description.length > 150 ? '...' : ''}</p>
+                    <small class="text-muted">
+                        <i class="fas fa-calendar"></i> ${new Date(dream.date).toLocaleDateString()} | 
+                        <i class="fas fa-heart"></i> ${dream.mood} | 
+                        <i class="fas fa-bed"></i> Sleep: ${dream.sleep_quality}/10
+                    </small>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-end">
+                        ${dream.themes ? dream.themes.map(theme => `<span class="theme-badge">${theme}</span>`).join('') : ''}
+                        ${dream.emotions ? dream.emotions.map(emotion => `<span class="emotion-badge">${emotion}</span>`).join('') : ''}
+                        <br>
+                        <small class="text-muted">
+                            Sentiment: ${dream.sentiment_score ? dream.sentiment_score.toFixed(3) : 'N/A'}
+                        </small>
+                        <br>
+                        <button class="btn btn-sm btn-outline-danger mt-2" onclick="deleteDream(${dream.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function deleteDream(dreamId) {
+    if (confirm('Are you sure you want to delete this dream? This action cannot be undone.')) {
+        fetch(`/api/dreams/${dreamId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove the dream from the UI
+                const dreamElement = document.getElementById(`dream-${dreamId}`);
+                if (dreamElement) {
+                    dreamElement.remove();
+                }
+                
+                // Reload dashboard data to update statistics and charts
+                loadDashboardData();
+                
+                showAlert('Dream deleted successfully!', 'success');
+            } else {
+                showAlert('Failed to delete dream: ' + (data.message || 'Unknown error'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting dream:', error);
+            showAlert('Error deleting dream. Please try again.', 'error');
+        });
+    }
+}
+</script>
+{% endblock %} 

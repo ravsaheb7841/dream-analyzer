@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Login - Dream Analyzer{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-4 mt-5">
+            <h3 class="text-center mb-4"><i class="fas fa-sign-in-alt text-primary"></i> Login</h3>
+            {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email address</label>
+                    <input type="email" class="form-control" id="email" name="email" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <div class="text-center mt-3">
+                <span class="text-muted">Don't have an account?</span>
+                <a href="{{ url_for('main.signup') }}">Sign up</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
