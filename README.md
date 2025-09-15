@@ -18,18 +18,25 @@ Dream Analyzer is an AI-powered web app that generates **visual dream representa
 
 ## 📂 Project Structure
 
-DreamAnalyzer/
-│── app/
-│ ├── static/generated_images/ # Generated images saved here
-│ ├── models/
-│ │ └── image_generator.py # Dream image generation logic
-│ ├── routes.py # Flask routes
-│ └── init.py # Flask app initialization
-│── run.py # Application entry point
-│── requirements.txt # Python dependencies
-│── .env.example # Example environment variables
-│── README.md # Project documentation
-
+DreamAnalyzer
+```
+├── dream_analyzer/
+│   ├── __init__.py
+│   ├── app.py
+│   ├── routes.py
+│   ├── static/
+│   │   └── images/
+│   ├── templates/
+│   │   └── index.html
+│   └── utils/
+│       ├── ai_models.py
+│       └── prompt_generator.py
+├── tests/
+│   └── test_app.py
+├── .env
+├── requirements.txt
+├── README.md
+```
 
 
 ---
