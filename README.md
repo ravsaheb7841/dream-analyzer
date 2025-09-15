@@ -1,5 +1,4 @@
 # 🌙 Dream Analyzer
-
 Dream Analyzer is an AI-powered web app that generates **visual dream representations** and analyzes dream descriptions using multiple AI models.
 
 ---
@@ -22,7 +21,7 @@ DreamAnalyzer
 ```
 ├── dream_analyzer/
 │   ├── __init__.py
-│   ├── app.py
+│   ├── app.py/
 │   ├── routes.py
 │   ├── static/
 │   │   └── images/
@@ -38,7 +37,6 @@ DreamAnalyzer
 ├── README.md
 ```
 
-
 ---
 
 ## ⚙️ Installation & Setup
@@ -47,3 +45,22 @@ DreamAnalyzer
 ```bash
 git clone https://github.com/ravsaheb7841/dream-analyzer.git
 cd dream-analyzer
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+Create a `.env` file in the project root and add your API keys:
+```
+OPENAI_API_KEY=your_openai_key
+STABILITY_API_KEY=your_stability_key
+HUGGINGFACE_API_KEY=your_huggingface_key
+```
+
+### 4. Run the Application
+```bash
+python -m dream_analyzer.app
+```
